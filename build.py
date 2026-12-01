@@ -225,7 +225,7 @@ PROJECTS = [
       "For each mode, modelled frequency as a linear function of temperature plus an extra stiffening term below a freezing knot. The model and knot were chosen by blocked cross-validation on the pre-retrofit months only, so nothing after the retrofit influenced the choice.",
       "Applied the pre-retrofit model unchanged during and after the works. The mean post-retrofit residual is the retrofit's effect at a fixed temperature, with bootstrap intervals.",
       "Compared alarm charts on raw and temperature-compensated frequencies.",
-      "Built an in-plane finite element model of the arch, deck girder and 16 diagonals, matched its modes to the measured mode shapes (MAC 0.96–1.00), and fitted two parameters to the measured changes: diagonal connection stiffness and added steel.",
+      "Built an in-plane finite element model of the arch, deck girder and 16 diagonals, matched its modes to the measured mode shapes (MAC 0.95–1.00), and fitted two parameters to the measured changes: diagonal connection stiffness and added steel.",
       "Checked the diagonals against Eurocode fatigue rules (EN 1993-1-9) from strain-gauge records of train passages: rainflow cycle counting, S-N curves and Miner's rule.",
     ],
     figures=[
@@ -240,13 +240,50 @@ PROJECTS = [
       best=None, caption="The conclusion (7–8% stiffer connections, 6–13 t of added steel per side) holds across every tested variant of the unpublished geometry."),
     table2=None,
     limits=[
-      "A single freezing knot cannot follow a multi-day cold spell in January 2019; that spike causes most of the remaining false-alarm days.",
+      "A single freezing knot cannot follow a multi-day cold spell in January 2019; that spike causes 13 of the 14 false-alarm days across the five compensated charts.",
       "The confidence intervals cover measurement noise, not model error. For the noisier modes the estimate moves by up to 0.18 percentage points between comparison windows.",
       "The finite element model is 2-D and covers vertical modes only; it cannot say how stiff the connections were in absolute terms or exactly which were strengthened.",
       "The fatigue check uses 13 passages from one week, gauges on the members rather than at the welds, and an assumed traffic volume, so the stress factor is indicative.",
       "KW51 is an established benchmark and its authors have studied these effects. This project reproduces that kind of analysis independently and adds per-mode, temperature-adjusted effect sizes with uncertainty.",
     ],
     links=[("Code on GitHub", f"{GH}/kw51-bridge-monitoring")],
+  ),
+  dict(
+    slug="press-cylinder",
+    title="Revisiting my hydraulic press with a plasticity solver written from scratch",
+    short="Press cylinder plasticity",
+    row_title="Rechecking the cylinder of the press I built, with my own nonlinear FE solver",
+    summary="A von Mises plasticity finite element solver in about 200 lines of NumPy, verified against the standard benchmark, then used to find where my final-year press cylinder yields, where it would collapse, and how to redesign it.",
+    stack="Python, NumPy, SciPy, nonlinear finite elements, von Mises plasticity",
+    stat="67.5 MPa", stat_label="bore starts to yield, just below the 70 MPa rating",
+    thumb="press-cylinder.jpg",
+    lede="For my final-year project I designed and built a 10-tonne hydraulic press, sizing its cylinder with hand formulas that assume the steel stays elastic. I came back to it with a nonlinear finite element solver of my own to see how much margin it really had.",
+    facts=[("192.1 MPa","benchmark limit pressure reproduced exactly"),("67.5 MPa","first yield at the bore (rated 70 MPa)"),("1.3","margin against collapse as built"),("18.3 mm","St-42 wall needed by the redesign (was 7.57)")],
+    problem=[
+      "The press cylinder holds oil at up to 70 MPa. Elastic hand calculations say little about what happens once the bore starts to yield, how far the plastic zone spreads, or at what pressure the tube would give way.",
+      "Answering that needs a nonlinear solver. Rather than use a commercial package, I wrote one, so that every step from the material law to the global solution could be checked.",
+    ],
+    approach=[
+      "Wrote a small-strain von Mises plasticity solver with radial return mapping, the consistent elastoplastic tangent and global Newton–Raphson, in plane strain and axisymmetric form, with 8-node reduced-integration elements.",
+      "Verified it on the standard thick-cylinder benchmark (de Souza Neto, Perić & Owen): the 8-node element follows the analytical curve and stops exactly at the 192.1 MPa limit pressure, while a fully integrated 4-node element locks and carries 20% too much. Newton converges quadratically.",
+      "Modelled the real cylinder from the project report (bore 42.23 mm, wall 7.57 mm, St-42) as closed-ended, matched Lamé's elastic solution to seven significant figures, and swept the unknown yield strength from 235 to 275 MPa.",
+      "Checked autofrettage (pressurising once beyond service pressure) and sized redesign options against yield at 1.5 × and collapse at 2 × the working pressure, each confirmed with the finite element model.",
+    ],
+    figures=[
+      ("press-cylinder.jpg","The press cylinder: pressure–expansion curve to collapse, stress through the wall at 70 MPa, and how autofrettage at 80 MPa keeps operation elastic."),
+      ("press-benchmark.jpg","Verification: the 8-node element stops at the exact limit pressure, the fully integrated 4-node element locks, and Newton converges quadratically."),
+    ],
+    table=dict(
+      head=["Option","Steel yield (MPa)","Wall (mm)","First yield, FE (MPa)","Collapse, FE (MPa)"],
+      rows=[["As built","255","7.57","68.1","90.1"],["A: thicker St-42 wall","255","18.3","106.7","183.7"],["B: stronger steel, same wall","400","7.57","106.6","141.4"],["C: same tube, autofrettage at 80 MPa","255","7.57","80.3","90.1"]],
+      best=None, caption="Targets: no yield below 105 MPa and no collapse below 140 MPa. Option B is how commercial jacks are built; autofrettage stops yielding in service but does not raise collapse pressure."),
+    table2=None,
+    limits=[
+      "The press was only tested to 8 MPa and uses a commercial jack, so it was never near these limits; this is a design re-check, not a failure.",
+      "The yield strength of St-42 is assumed (255 MPa, swept 235–275 MPa); a mill certificate would fix it.",
+      "Small strains, monotonic loading, no hardening or fatigue, and only the wall is modelled: end closures, threads and seal grooves add local stress.",
+    ],
+    links=[("Code on GitHub", f"{GH}/press-cylinder-plasticity")],
   ),
   dict(
     slug="crack-segmentation",
@@ -392,7 +429,7 @@ def index_page():
   <ol class="timeline">
     <li class="now"><span class="when">Jan 2026 to now</span><h3>Machine Learning Engineer and Founder, Berm Engineering and Consulting Ltd, Lagos</h3><p>Delivered machine-learning projects for business and individual clients, covering inspection, defect detection and predictive maintenance. Lead in-house R&amp;D in anomaly detection, remaining-life prediction and computer vision, including the projects above.</p></li>
     <li><span class="when">Feb 2025 to Apr 2026</span><h3>Machine Learning Engineer, Digital Fortress Institute, Lagos</h3><p>Built a Streamlit app covering the full ML workflow for machine-failure data, applied supervised, unsupervised and reinforcement learning to predictive maintenance and process control, and taught ML tutorials to junior team members.</p></li>
-    <li><span class="when">Oct 2018 to Aug 2024</span><h3>B.Eng. Mechanical Engineering, University of Ilorin</h3><p>Second Class Honours (Upper Division). Final-year project: designed and built a 10-tonne hydraulic press.</p></li>
+    <li><span class="when">Oct 2018 to Aug 2024</span><h3>B.Eng. Mechanical Engineering, University of Ilorin</h3><p>Second Class Honours (Upper Division). Final-year project: designed and built a 10-tonne hydraulic press, which I later <a href="projects/press-cylinder.html">re-checked with my own plasticity solver</a>.</p></li>
     <li><span class="when">Apr 2022 to Nov 2022</span><h3>Mechanical Engineering Intern, University of Ilorin Central Workshop</h3><p>Maintained and repaired lathes, milling and drilling machines, and machined precision parts to GD&amp;T specifications.</p></li>
   </ol>
 </div></section>

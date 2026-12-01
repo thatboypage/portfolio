@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Press cylinder plasticity | Richard Olamide Olanite</title>
+<meta name="description" content="A von Mises plasticity finite element solver in about 200 lines of NumPy, verified against the standard benchmark, then used to find where my final-year press cylinder yields, where it would collapse, and how to redesign it.">
+<meta property="og:title" content="Press cylinder plasticity | Richard Olamide Olanite">
+<meta property="og:description" content="A von Mises plasticity finite element solver in about 200 lines of NumPy, verified against the standard benchmark, then used to find where my final-year press cylinder yields, where it would collapse, and how to redesign it.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..800&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/style.css?v=5">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 6v20M4 16 C12 16 20 14 28 8' stroke='%2318232c' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+</head>
+<body>
+<header class="site-head"><div class="wrap">
+  <a class="wordmark" href="../index.html">Richard Olamide Olanite</a>
+  <nav class="site-nav" aria-label="Main">
+    <a href="../index.html#work">Work</a>
+    <a href="../index.html#about">About</a>
+    <a href="../index.html#experience">Experience</a>
+    <a href="../index.html#writing">Writing</a>
+    <a href="../index.html#contact">Contact</a>
+    <a href="../assets/Richard_Olanite_CV.pdf">CV (PDF)</a>
+  </nav>
+</div></header>
+<main class="case"><div class="wrap">
+<div class="case-head">
+  <a class="back" href="../index.html#work">Back to all work</a>
+  <h1>Revisiting my hydraulic press with a plasticity solver written from scratch</h1>
+  <p class="lede">For my final-year project I designed and built a 10-tonne hydraulic press, sizing its cylinder with hand formulas that assume the steel stays elastic. I came back to it with a nonlinear finite element solver of my own to see how much margin it really had.</p>
+  <div class="facts"><div><strong>192.1 MPa</strong><span>benchmark limit pressure reproduced exactly</span></div><div><strong>67.5 MPa</strong><span>first yield at the bore (rated 70 MPa)</span></div><div><strong>1.3</strong><span>margin against collapse as built</span></div><div><strong>18.3 mm</strong><span>St-42 wall needed by the redesign (was 7.57)</span></div></div>
+  <div class="links"><a class="btn primary" href="https://github.com/thatboypage/press-cylinder-plasticity">Code on GitHub</a></div>
+</div>
+<section class="prose"><h2>The problem</h2><p>The press cylinder holds oil at up to 70 MPa. Elastic hand calculations say little about what happens once the bore starts to yield, how far the plastic zone spreads, or at what pressure the tube would give way.</p><p>Answering that needs a nonlinear solver. Rather than use a commercial package, I wrote one, so that every step from the material law to the global solution could be checked.</p></section>
+<section><h2>What I did</h2><ol><li>Wrote a small-strain von Mises plasticity solver with radial return mapping, the consistent elastoplastic tangent and global Newton–Raphson, in plane strain and axisymmetric form, with 8-node reduced-integration elements.</li><li>Verified it on the standard thick-cylinder benchmark (de Souza Neto, Perić &amp; Owen): the 8-node element follows the analytical curve and stops exactly at the 192.1 MPa limit pressure, while a fully integrated 4-node element locks and carries 20% too much. Newton converges quadratically.</li><li>Modelled the real cylinder from the project report (bore 42.23 mm, wall 7.57 mm, St-42) as closed-ended, matched Lamé&#x27;s elastic solution to seven significant figures, and swept the unknown yield strength from 235 to 275 MPa.</li><li>Checked autofrettage (pressurising once beyond service pressure) and sized redesign options against yield at 1.5 × and collapse at 2 × the working pressure, each confirmed with the finite element model.</li></ol></section>
+<section><h2>Results</h2><figure class="plot"><img src="../assets/fig/press-cylinder.jpg" alt="The press cylinder: pressure–expansion curve to collapse, stress through the wall at 70 MPa, and how autofrettage at 80 MPa keeps operation elastic." loading="lazy"><figcaption>The press cylinder: pressure–expansion curve to collapse, stress through the wall at 70 MPa, and how autofrettage at 80 MPa keeps operation elastic.</figcaption></figure><figure class="plot"><img src="../assets/fig/press-benchmark.jpg" alt="Verification: the 8-node element stops at the exact limit pressure, the fully integrated 4-node element locks, and Newton converges quadratically." loading="lazy"><figcaption>Verification: the 8-node element stops at the exact limit pressure, the fully integrated 4-node element locks, and Newton converges quadratically.</figcaption></figure><div class="table-scroll"><table><thead><tr><th scope="col">Option</th><th class="num" scope="col">Steel yield (MPa)</th><th class="num" scope="col">Wall (mm)</th><th class="num" scope="col">First yield, FE (MPa)</th><th class="num" scope="col">Collapse, FE (MPa)</th></tr></thead><tbody><tr><td>As built</td><td class="num">255</td><td class="num">7.57</td><td class="num">68.1</td><td class="num">90.1</td></tr><tr><td>A: thicker St-42 wall</td><td class="num">255</td><td class="num">18.3</td><td class="num">106.7</td><td class="num">183.7</td></tr><tr><td>B: stronger steel, same wall</td><td class="num">400</td><td class="num">7.57</td><td class="num">106.6</td><td class="num">141.4</td></tr><tr><td>C: same tube, autofrettage at 80 MPa</td><td class="num">255</td><td class="num">7.57</td><td class="num">80.3</td><td class="num">90.1</td></tr></tbody></table></div><p class="prose" style="color:var(--ink-2);font-size:.92rem;margin-top:10px">Targets: no yield below 105 MPa and no collapse below 140 MPa. Option B is how commercial jacks are built; autofrettage stops yielding in service but does not raise collapse pressure.</p></section>
+<section><h2>Limitations</h2><ul><li>The press was only tested to 8 MPa and uses a commercial jack, so it was never near these limits; this is a design re-check, not a failure.</li><li>The yield strength of St-42 is assumed (255 MPa, swept 235–275 MPa); a mill certificate would fix it.</li><li>Small strains, monotonic loading, no hardening or fatigue, and only the wall is modelled: end closures, threads and seal grooves add local stress.</li></ul></section>
+<div class="next"><a href="crack-segmentation.html">Next project: Crack segmentation</a></div>
+</div></main>
+<footer class="site-foot"><div class="wrap">
+  Richard Olamide Olanite, Lagos, Nigeria. Code for every project is public on <a href="https://github.com/thatboypage">GitHub</a>.
+</div></footer>
+
+</body>
+</html>
